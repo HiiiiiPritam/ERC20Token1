@@ -41,6 +41,11 @@ Then open the printed URL (usually http://localhost:5173) and connect your walle
 | `npm run build` | Build the production bundle. |
 | `npm run preview` | Preview the production build locally. |
 
+## Wallet UX tips
+
+- Hit **“Add to wallet”** in the Token overview panel after connecting. This calls `wallet_watchAsset`, so MetaMask knows MTK’s name/decimals and the transaction pop-up shows the correct symbol instead of “Unknown”.
+- If the button is disabled, wait for the metadata to finish loading or ensure the contract address/RPC are configured correctly.
+
 ## Updating the ABI
 
 `src/abi/myToken.ts` contains the minimal ABI required by the UI (metadata, balance, transfer).  

@@ -71,6 +71,7 @@ function App() {
   const [transferAmount, setTransferAmount] = useState<string>("");
   const [txPending, setTxPending] = useState(false);
   const [banner, setBanner] = useState<Banner | null>(null);
+  const [watchPending, setWatchPending] = useState(false);
 
   const parsedContractAddress = useMemo(() => {
     if (!RAW_CONTRACT_ADDRESS) {
@@ -317,6 +318,46 @@ function App() {
     ? `${userAddress.slice(0, 6)}...${userAddress.slice(-4)}`
     : "Not connected";
 
+  const addTokenToWallet = useCallback(async () => {
+    if (!window.ethereum) {
+      showBanner(
+        "error",
+        "No injected wallet detected. Install MetaMask or a compatible wallet first.",
+      );
+      return;
+    }
+    if (!parsedContractAddress || !tokenMeta) {
+      showBanner("error", "Token metadata not loaded yet.");
+      return;
+    }
+
+    try {
+      setWatchPending(true);
+      const result = await window.ethereum.request?.({
+        method: "wallet_watchAsset",
+        params: {
+          type: "ERC20",
+          options: {
+            address: parsedContractAddress,
+            symbol: tokenMeta.symbol || "MTK",
+            decimals: tokenMeta.decimals ?? 18,
+          },
+        },
+      });
+
+      if (result) {
+        showBanner("success", `${tokenMeta.symbol} added to your wallet.`);
+      } else {
+        showBanner("info", "Token request dismissed in wallet.");
+      }
+    } catch (err) {
+      console.error("wallet_watchAsset failed", err);
+      showBanner("error", getErrorMessage(err));
+    } finally {
+      setWatchPending(false);
+    }
+  }, [parsedContractAddress, showBanner, tokenMeta]);
+
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -370,7 +411,18 @@ function App() {
       </section>
 
       <section className="panel">
-        <h2>Token overview</h2>
+        <div className="panel-heading">
+          <h2>Token overview</h2>
+          <button
+            className="ghost-btn"
+            type="button"
+            onClick={addTokenToWallet}
+            disabled={!tokenMeta || watchPending}
+            title="Adds the MTK metadata to MetaMask so transfers show the proper symbol."
+          >
+            {watchPending ? "Adding..." : "Add to wallet"}
+          </button>
+        </div>
         {tokenMeta ? (
           <div className="panel-grid">
             <div>
